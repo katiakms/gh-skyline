@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/github/gh-skyline/internal/ascii"
+	source "github.com/github/gh-skyline/internal/csvsource"
 	"github.com/github/gh-skyline/internal/errors"
 	"github.com/github/gh-skyline/internal/github"
 	"github.com/github/gh-skyline/internal/logger"
@@ -23,12 +24,22 @@ type GitHubClientInterface interface {
 }
 
 // GenerateSkyline creates a 3D model with ASCII art preview of GitHub contributions for the specified year range, or "full lifetime" of the user
-func GenerateSkyline(startYear, endYear int, targetUser string, full bool, output string, artOnly bool) error {
+func GenerateSkyline(startYear, endYear int, targetUser string, full bool, output string, artOnly bool, input string, title string) error {
 	log := logger.GetLogger()
 
-	client, err := github.InitializeGitHubClient()
-	if err != nil {
-		return errors.New(errors.NetworkError, "failed to initialize GitHub client", err)
+	var client GitHubClientInterface
+	if input != "" {
+		csvClient, err := source.NewClient(input, title)
+		if err != nil {
+			return fmt.Errorf("failed to load CSV: %w", err)
+		}
+		client = csvClient
+	} else {
+		ghClient, err := github.InitializeGitHubClient()
+		if err != nil {
+			return errors.New(errors.NetworkError, "failed to initialize GitHub client", err)
+		}
+		client = ghClient
 	}
 
 	if targetUser == "" {
@@ -85,7 +96,7 @@ func GenerateSkyline(startYear, endYear int, targetUser string, full bool, outpu
 }
 
 // fetchContributionData retrieves and formats the contribution data for the specified year.
-func fetchContributionData(client *github.Client, username string, year int) ([][]types.ContributionDay, error) {
+func fetchContributionData(client GitHubClientInterface, username string, year int) ([][]types.ContributionDay, error) {
 	response, err := client.FetchContributions(username, year)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch contributions: %w", err)

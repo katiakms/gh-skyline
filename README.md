@@ -41,6 +41,10 @@ You can run the `gh skyline` command with the following flags:
   - Example: `gh skyline --output my-skyline.stl`
 - `-u`, `--user`: Specify the GitHub username. If not provided, the authenticated user is used.
   - Example: `gh skyline --user mona`
+- `-i`, `--input`: Read contribution counts from a CSV file with `date,count` columns instead of GitHub.
+  - Example: `gh skyline --input contributions.csv --user mona`
+- `-t`, `--title`: Set the display name for CSV input. If `--user` is omitted, this name is used as the login on the model and output file.
+  - Example: `gh skyline --input contributions.csv --title "My Contributions"`
 - `-y`, `--year`: Specify the year or range of years for the skyline. Must be between 2008 and the current year.
   - Examples: `gh skyline --year 2020`, `gh skyline --year 2014-2024`
 - `-w`, `--web`: Open the GitHub profile for the authenticated or specified user.

@@ -1,4 +1,5 @@
 // Package main provides the entry point for the GitHub CLI gh-skyline extension.
+// gh skyline --source file --input meus-dados.csv --title "Meu ano"
 package main
 
 import (

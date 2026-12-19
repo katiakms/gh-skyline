@@ -1,12 +1,32 @@
 package skyline
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/github/gh-skyline/internal/github"
 	"github.com/github/gh-skyline/internal/testutil/fixtures"
 	"github.com/github/gh-skyline/internal/testutil/mocks"
 )
+
+func TestGenerateSkylineCSVUsesSpecifiedUser(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	csvPath := filepath.Join(dir, "contributions.csv")
+	if err := os.WriteFile(csvPath, []byte("date,count\n2024-01-01,3\n"), 0600); err != nil {
+		t.Fatalf("failed to write CSV input: %v", err)
+	}
+
+	err := GenerateSkyline(2024, 2024, "mona", false, "", false, csvPath, "CSV title")
+	if err != nil {
+		t.Fatalf("GenerateSkyline() error = %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "mona-2024-github-skyline.stl")); err != nil {
+		t.Fatalf("expected STL filename to use specified login: %v", err)
+	}
+}
 
 func TestGenerateSkyline(t *testing.T) {
 	// Save original initializer
@@ -72,7 +92,7 @@ func TestGenerateSkyline(t *testing.T) {
 				return github.NewClient(tt.mockClient), nil
 			}
 
-			err := GenerateSkyline(tt.startYear, tt.endYear, tt.targetUser, tt.full, "", false)
+			err := GenerateSkyline(tt.startYear, tt.endYear, tt.targetUser, tt.full, "", false, "", "")
 			if (err != nil) != tt.wantErr {
 				t.Errorf("GenerateSkyline() error = %v, wantErr %v", err, tt.wantErr)
 			}

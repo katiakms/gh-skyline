@@ -26,6 +26,8 @@ var (
 	web       bool
 	artOnly   bool
 	output    string // new output path flag
+	input     string // CSV de entrada
+	title     string // nome exibido no modelo
 )
 
 // rootCmd is the root command for the GitHub Skyline CLI tool.
@@ -68,12 +70,14 @@ func Execute(_ context.Context) error {
 func initFlags() {
 	flags := rootCmd.Flags()
 	flags.StringVarP(&yearRange, "year", "y", fmt.Sprintf("%d", time.Now().Year()), "Year or year range (e.g., 2024 or 2014-2024)")
-	flags.StringVarP(&user, "user", "u", "", "GitHub username (optional, defaults to authenticated user)")
+	flags.StringVarP(&user, "user", "u", "", "GitHub login displayed on the model (also applies to CSV input)")
 	flags.BoolVarP(&full, "full", "f", false, "Generate contribution graph from join year to current year")
 	flags.BoolVarP(&debug, "debug", "d", false, "Enable debug logging")
 	flags.BoolVarP(&web, "web", "w", false, "Open GitHub profile (authenticated or specified user).")
 	flags.BoolVarP(&artOnly, "art-only", "a", false, "Generate only ASCII preview")
 	flags.StringVarP(&output, "output", "o", "", "Output file path (optional)")
+	flags.StringVarP(&input, "input", "i", "", "CSV input (date,count). When provided, GitHub is not used")
+	flags.StringVarP(&title, "title", "t", "", "Display name for CSV input (used as login if --user is omitted)")
 }
 
 // executeRootCmd is the main execution function for the root command.
@@ -86,17 +90,13 @@ func handleSkylineCommand(_ *cobra.Command, _ []string) error {
 		}
 	}
 
-	client, err := github.InitializeGitHubClient()
-	if err != nil {
-		return errors.New(errors.NetworkError, "failed to initialize GitHub client", err)
-	}
-
 	if web {
-		b := browser.New("", os.Stdout, os.Stderr)
-		if err := openGitHubProfile(user, client, b); err != nil {
-			return err
+		client, err := github.InitializeGitHubClient()
+		if err != nil {
+			return errors.New(errors.NetworkError, "failed to initialize GitHub client", err)
 		}
-		return nil
+		b := browser.New("", os.Stdout, os.Stderr)
+		return openGitHubProfile(user, client, b)
 	}
 
 	startYear, endYear, err := utils.ParseYearRange(yearRange)
@@ -104,7 +104,7 @@ func handleSkylineCommand(_ *cobra.Command, _ []string) error {
 		return fmt.Errorf("invalid year range: %v", err)
 	}
 
-	return skyline.GenerateSkyline(startYear, endYear, user, full, output, artOnly)
+	return skyline.GenerateSkyline(startYear, endYear, user, full, output, artOnly, input, title)
 }
 
 // Browser interface matches browser.Browser functionality.
