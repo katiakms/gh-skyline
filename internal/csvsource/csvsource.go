@@ -1,4 +1,4 @@
-// source/csvsource.go
+// Package source provides GitHub contribution data loaded from CSV files.
 package source
 
 import (
@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/github/gh-skyline/internal/types"
 )
 
-// Lê date,count e devolve contagem por dia.
+// LoadCSV reads date,count rows and returns contribution counts grouped by day.
 func LoadCSV(path string) (map[time.Time]int, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -29,12 +30,13 @@ func LoadCSV(path string) (map[time.Time]int, error) {
 		if len(r) < 2 {
 			return nil, fmt.Errorf("linha %d: esperava date,count", i+1)
 		}
-		if i == 0 && r[0] == "date" {
+		dateText := strings.TrimPrefix(r[0], "\uFEFF")
+		if i == 0 && dateText == "date" {
 			continue // cabeçalho
 		}
-		d, err := time.Parse("2006-01-02", r[0])
+		d, err := time.Parse("2006-01-02", dateText)
 		if err != nil {
-			return nil, fmt.Errorf("linha %d: data inválida %q", i+1, r[0])
+			return nil, fmt.Errorf("linha %d: data inválida %q", i+1, dateText)
 		}
 		n, err := strconv.Atoi(r[1])
 		if err != nil {
